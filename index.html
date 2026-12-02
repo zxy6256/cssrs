@@ -358,6 +358,18 @@
       ],
       countKey: 'attemptN', countLabel: '尝试总次数'
     },
+    nssi: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '非自杀性自伤行为',
+      def: '作出自我伤害行为，但完全出于其他目的，一点都不是为了结束生命（即：无自杀意图的自伤行为）。',
+      prompts: ['受检者是否出现非自杀性自伤行为？']
+    },
+    undetermined: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '意图不明的自伤行为',
+      def: '存在自我伤害行为，但无法判定该行为的意图中是否包含求死成分。',
+      prompts: ['受检者是否出现意图不明的自伤行为？']
+    },
     interrupted: {
       tag: '自杀行为', tagClass: 'behavior',
       title: '被中断的自杀尝试',
