@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fb">
+<title>C‑SSRS 自杀风险评估 · 自评量表</title>
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --ink:#141b26;
+    --ink-2:#4a5568;
+    --ink-3:#8b95a7;
+    --line:#e6eaf2;
+    --accent:#2f6fed;
+    --accent-soft:#eaf0ff;
+    --violet:#7c5cff;
+    --green:#0f9d76;
+    --amber:#c8860d;
+    --orange:#d9691e;
+    --red:#c8392b;
+    --shadow:0 10px 30px rgba(22,38,74,.08), 0 2px 6px rgba(22,38,74,.04);
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 12% -8%, #e9efff 0%, rgba(233,239,255,0) 62%),
+      radial-gradient(900px 480px at 96% 4%, #f1ecff 0%, rgba(241,236,255,0) 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    min-height:100dvh;
+  }
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    padding:20px 18px 40px;
+    padding-bottom:calc(40px + env(safe-area-inset-bottom));
+  }
+  /* ---------- top bar ---------- */
+  .bar{
+    position:sticky;top:0;z-index:20;
+    margin:-20px -18px 16px;
+    padding:14px 18px 12px;
+    background:rgba(244,246,251,.86);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid rgba(230,234,242,.9);
+  }
+  .bar-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .logo{
+    font-weight:800;letter-spacing:.06em;font-size:14px;
+    color:#fff;background:linear-gradient(135deg,var(--accent),var(--violet));
+    padding:5px 11px;border-radius:999px;
+  }
+  .step-label{font-size:13px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .track{height:6px;border-radius:99px;background:#e3e8f3;margin-top:10px;overflow:hidden}
+  .fill{
+    height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--violet));
+    transition:width .45s cubic-bezier(.22,.9,.28,1);
+  }
+  /* ---------- card ---------- */
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    border:1px solid rgba(255,255,255,.7);
+    padding:26px 24px 22px;
+  }
+  @media (max-width:520px){
+    .card{padding:22px 18px 18px;border-radius:18px}
+    .wrap{padding:16px 12px 34px;padding-bottom:calc(34px + env(safe-area-inset-bottom))}
+    .bar{margin:-16px -12px 14px;padding:12px 14px 10px}
+  }
+  .tag{
+    display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;
+    color:var(--accent);background:var(--accent-soft);
+    padding:3px 10px;border-radius:999px;margin-bottom:12px;
+  }
+  .tag.behavior{color:#b4571a;background:#fdf0e6}
+  h1{font-size:26px;line-height:1.35;margin:0 0 6px;letter-spacing:-.01em}
+  h2{font-size:21px;line-height:1.42;margin:0 0 14px;letter-spacing:-.01em}
+  @media (max-width:520px){ h1{font-size:22px} h2{font-size:19px} }
+  .sub{color:var(--ink-3);font-size:14px;margin:0 0 4px}
+  .def{
+    color:var(--ink-2);font-size:15px;
+    background:#f7f9fe;border-left:3px solid #d7e2fb;
+    border-radius:0 12px 12px 0;padding:12px 14px;margin:0 0 14px;
+  }
+  .eg{color:var(--ink-2);font-size:14.5px;margin:0 0 14px}
+  .note{color:var(--ink-3);font-size:13.5px;margin:12px 0 0}
+  .prompts{margin:0 0 18px}
+  .prompt{
+    margin:0 0 8px;color:var(--ink);font-size:16.5px;font-weight:500;
+    position:relative;padding-left:16px;
+  }
+  .prompt::before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:#c6d3f2}
+  /* ---------- options ---------- */
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
+  .choices.wide{grid-template-columns:1fr}
+  .opt{
+    appearance:none;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    font:inherit;font-weight:600;font-size:16px;
+    padding:14px 16px;border-radius:14px;cursor:pointer;
+    transition:transform .12s ease, border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    text-align:center;
+  }
+  .opt:hover{border-color:#c3d1f0;background:#fbfcff}
+  .opt:active{transform:scale(.985)}
+  .opt.sel{
+    border-color:var(--accent);background:var(--accent-soft);color:#1b4bc8;
+    box-shadow:inset 0 0 0 1px var(--accent);
+  }
+  .opt .opt-title{display:block;font-weight:700}
+  .opt .opt-desc{display:block;font-size:13px;font-weight:400;color:var(--ink-3);margin-top:3px}
+  /* radio list for scales */
+  .scale{display:grid;gap:8px;margin:0 0 6px}
+  .scale .opt{text-align:left;display:flex;gap:12px;align-items:flex-start;padding:13px 14px}
+  .scale .k{
+    flex:0 0 28px;height:28px;border-radius:9px;background:#eef2fb;color:#42506b;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+  }
+  .scale .opt.sel .k{background:var(--accent);color:#fff}
+  /* ---------- inputs ---------- */
+  .field{margin:16px 0 0;animation:fade .28s ease both}
+  .field label{display:block;font-size:13.5px;color:var(--ink-3);margin-bottom:6px;font-weight:600}
+  textarea,input[type="text"],input[type="date"],input[type="number"]{
+    width:100%;font:inherit;font-size:15px;color:var(--ink);
+    border:1.5px solid var(--line);border-radius:12px;background:#fbfcff;
+    padding:11px 13px;outline:none;transition:border-color .15s ease, background .15s ease;
+  }
+  textarea{min-height:82px;resize:vertical;line-height:1.6}
+  textarea:focus,input:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px rgba(47,111,237,.1)}
+  .field.yes-only{margin-top:14px}
+  .hint{font-size:12.5px;color:var(--ink-3);margin-top:6px}
+  /* ---------- nav ---------- */
+  .nav{display:flex;gap:10px;margin-top:22px;align-items:center}
+  .nav .spacer{flex:1}
+  button.primary,button.ghost{
+    font:inherit;font-weight:700;font-size:16px;border-radius:14px;cursor:pointer;
+    padding:14px 22px;border:1.5px solid transparent;transition:all .15s ease;
+  }
+  button.primary{
+    background:linear-gradient(135deg,var(--accent),#4a5df0);color:#fff;
+    box-shadow:0 8px 20px rgba(47,111,237,.24);
+  }
+  button.primary:hover:not(:disabled){filter:brightness(1.05)}
+  button.primary:active:not(:disabled){transform:translateY(1px)}
+  button.primary:disabled{
+    background:#e8ecf6;color:#a5aec0;box-shadow:none;cursor:not-allowed;
+  }
+  button.ghost{background:#fff;border-color:var(--line);color:var(--ink-2)}
+  button.ghost:hover{border-color:#c3d1f0;color:var(--ink)}
+  button.small{padding:10px 16px;font-size:14px;border-radius:12px}
+  /* ---------- disclaimer ---------- */
+  .box{
+    border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0 0;
+    background:#fbfcff;font-size:14px;color:var(--ink-2);
+  }
+  .box strong{color:var(--ink)}
+  .box.warn{background:#fffaf2;border-color:#f6e3c4}
+  .box.danger{background:#fff5f3;border-color:#f7d3cc}
+  .kv{display:flex;gap:8px;font-size:14px;margin:4px 0}
+  .kv b{color:var(--ink);font-weight:700;min-width:64px}
+  /* ---------- result ---------- */
+  .risk{
+    border-radius:16px;padding:18px 18px 16px;margin:0 0 18px;color:#fff;
+    background:linear-gradient(135deg,#4a5568,#2f3a4d);
+  }
+  .risk .risk-label{font-size:12px;letter-spacing:.14em;opacity:.82;font-weight:700}
+  .risk .risk-title{font-size:22px;font-weight:800;margin:4px 0 6px;line-height:1.3}
+  .risk .risk-text{font-size:14px;opacity:.95;margin:0;line-height:1.65}
+  .risk.none{background:linear-gradient(135deg,#0f9d76,#0b7a5c)}
+  .risk.low{background:linear-gradient(135deg,#3d8bd4,#2f6fed)}
+  .risk.moderate{background:linear-gradient(135deg,#d99226,#c8860d)}
+  .risk.high{background:linear-gradient(135deg,#d9691e,#c8392b)}
+  .risk.critical{background:linear-gradient(135deg,#a8281c,#69150f)}
+  .sev-meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 6px}
+  .sev-meter i{
+    display:block;height:34px;border-radius:9px;background:#edf1f9;
+    font-style:normal;font-size:12px;font-weight:700;color:#9aa5ba;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .3s ease;
+  }
+  .sev-meter i.on{background:linear-gradient(135deg,var(--orange),var(--red));color:#fff}
+  .sev-meter i.on5{background:linear-gradient(135deg,#e04b2f,#a8281c)}
+  .row{
+    display:flex;justify-content:space-between;gap:14px;
+    padding:11px 0;border-bottom:1px dashed #e9edf6;font-size:15px;
+  }
+  .row:last-child{border-bottom:none}
+  .row .k{color:var(--ink-2)}
+  .row .v{font-weight:700;text-align:right}
+  .row .v.no{color:var(--ink-3);font-weight:600}
+  .row .v.yes{color:var(--red)}
+  .section-title{
+    font-size:13px;font-weight:800;letter-spacing:.1em;color:var(--ink-3);
+    margin:22px 0 6px;text-transform:uppercase;
+  }
+  .bar-note{font-size:13px;color:var(--ink-3);margin:8px 0 0}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  footer.foot{
+    margin:26px 4px 0;color:#9aa5ba;font-size:12px;line-height:1.7;text-align:center;
+  }
+  footer.foot p{margin:3px 0}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .fade-in{animation:slide .34s cubic-bezier(.22,.9,.28,1) both}
+  @keyframes slide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+  @media print{
+    body{background:#fff}
+    .bar,footer.foot,.actions{display:none!important}
+    .card{box-shadow:none;border:1px solid #ddd}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <div class="bar-row">
+      <div class="logo">C‑SSRS</div>
+      <div class="step-label" id="stepLabel">准备开始</div>
+    </div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+  </header>
+
+  <main id="stage" aria-live="polite"></main>
+
+  <footer class="foot">
+    <p>©2008 精神卫生研究基金会 · 哥伦比亚自杀严重程度评定量表（C‑SSRS）儿童青少年版，版本 6/23/10</p>
+    <p>本页翻译仅供阅读参考，正式临床施测请使用原版英文量表，并完成官方培训后方可使用。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     状态
+     ===================================================================== */
+  var INITIAL = {
+    q1: null, q1d: '',
+    q2: null, q2d: '',
+    q3: null, q3d: '',
+    q4: null, q4d: '',
+    q5: null, q5d: '',
+    freq: null, sevNote: '',
+
+    attempt: null, attemptN: '', altPurpose: null, altPurposeD: '',
+    nssi: null, undetermined: null,
+    interrupted: null, interruptedN: '',
+    aborted: null, abortedN: '',
+    prep: null, prepN: '',
+    death: null,
+    lethalDate: '', actual: null, potential: null
+  };
+
+  var state = {};
+  function resetState() {
+    Object.keys(INITIAL).forEach(function (k) { state[k] = INITIAL[k]; });
+  }
+  resetState();
+
+  var history = [];
+  var current = 'intro';
+
+  function isYes(v) { return v === 'yes'; }
+  function anyIncident() {
+    return ['attempt', 'interrupted', 'aborted', 'prep'].some(function (k) { return isYes(state[k]); });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  var stage = document.getElementById('stage');
+  var fill = document.getElementById('fill');
+  var stepLabel = document.getElementById('stepLabel');
+
+  /* =====================================================================
+     题目元数据
+     ===================================================================== */
+  var META = {
+    q1: {
+      num: '1', tag: '自杀意念',
+      title: '死亡愿望',
+      def: '受检者表露希望死去、不想继续活着，或是希望一睡不醒的想法。',
+      prompts: [
+        '你有没有想过死亡，想象死去会是什么样子？',
+        '你是否希望自己死去，或是希望能够一睡就再也醒不过来？',
+        '你是否希望自己不再活在世上？'
+      ],
+      descKey: 'q1d', descLabel: '若选“是”，请描述'
+    },
+    q2: {
+      num: '2', tag: '自杀意念',
+      title: '非特异性主动自杀想法',
+      def: '笼统、没有具体细节的想要结束生命/自杀的想法（例如：“我想过了结自己”）；评估期内，没有思考自杀方式、实施意图或是具体计划。',
+      prompts: [
+        '你有没有想过做些什么让自己不再活着？',
+        '你是否有过自杀的念头？'
+      ],
+      descKey: 'q2d', descLabel: '若选“是”，请描述'
+    },
+    q3: {
+      num: '3', tag: '自杀意念',
+      title: '有自杀方式（无计划）的主动自杀意念，无实施意图',
+      def: '受检者存在自杀想法，并且想到至少一种自杀方式，但尚未构思包含时间、地点、实施细节的具体计划。',
+      eg: '举例：“我想过服药过量，但完全没有想好具体什么时候、在哪里、要怎么做，我绝对不会真的去做。”',
+      prompts: [
+        '你有没有想过要用什么方式结束自己的生命？',
+        '你想到过哪些方法？'
+      ],
+      descKey: 'q3d', descLabel: '若选“是”，请描述'
+    },
+    q4: {
+      num: '4', tag: '自杀意念',
+      title: '存在部分实施意图，但无具体计划的主动自杀意念',
+      def: '区别于“虽然有想法，但明确知道自己不会付诸行动”。受检者存在自杀念头，主观上存在一定程度想要实施的意图。',
+      prompts: [
+        '当你想到要结束自己生命的时候，你有没有觉得自己或许真的会这么做？'
+      ],
+      descKey: 'q4d', descLabel: '若选“是”，请描述'
+    },
+    q5: {
+      num: '5', tag: '自杀意念',
+      title: '有具体计划且存在实施意图的主动自杀意念',
+      def: '脑海中构思出全部或部分自杀计划细节，并且主观上存在想要执行该计划的意图。',
+      prompts: [
+        '你有没有想好要以什么方式、在什么时候结束自己的生命？',
+        '你是否构思过实施的细节？你的计划是什么？',
+        '当你设想这些计划的时候，你内心有没有一丝想要真的去做的想法？'
+      ],
+      descKey: 'q5d', descLabel: '若选“是”，请描述'
+    },
+    attempt: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '实际自杀尝试',
+      def: '带有至少一部分求死意愿而做出潜在自我伤害行为，该行为被视作自杀手段，求死意图无需达到 100%。只要行为伴随求死想法，即判定为实际自杀尝试；不一定造成实际伤害，仅需存在受伤风险。',
+      eg: '示例：把破损的手枪放入口中扣动扳机，虽未受伤，仍判定为自杀尝试。',
+      note: '意图推断：即使受检者否认求死想法，临床可结合行为与环境推断意图。如实施高致死性行为，排除意外，只能推断为自杀（如朝头部开枪、从高层跳下）；当事人否认想死，但知晓该行为可能致死，同样可推断存在自杀意图。',
+      prompts: [
+        '你有没有做过什么事试图杀死自己、结束生命？你做了什么？',
+        '你是否故意伤害过自己？这么做的原因是什么？',
+        '你做这件事是不是想要结束生命？做这件事的时候，哪怕只有一点点，你是不是希望自己死去？或者你当时是否认为自己有可能因此丧命？'
+      ],
+      countKey: 'attemptN', countLabel: '尝试总次数'
+    },
+    interrupted: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '被中断的自杀尝试',
+      def: '当事人即将开始实施具备潜在伤害的自杀行为，但被外部客观因素阻止；若无该外部干预，自杀尝试本会发生。',
+      eg: '举例：手里拿着药片，正要服用时被他人制止（一旦吞服药片，则归为实际自杀尝试）；拿枪对准自己，被旁人夺走枪支阻止扣动扳机（扣动扳机，哪怕枪支未击发，也属于实际尝试）；站在高处准备跳下，被人拽离边缘；脖子已经套上绳套，尚未开始悬吊就被阻止。',
+      prompts: [
+        '有没有过这样的时刻，你正要做些事情结束自己生命，但还没付诸行动，就被人或者外界情况制止了？',
+        '你当时准备做什么？'
+      ],
+      countKey: 'interruptedN', countLabel: '被中断尝试总次数'
+    },
+    aborted: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '主动终止的自杀尝试（自我中断）',
+      def: '当事人已经着手为自杀尝试做准备步骤，但在实施任何自我毁灭行为前，自己主动停止。场景与被中断尝试类似，区别为是本人主动放弃，而非外界阻止。',
+      prompts: [
+        '有没有过这样的时刻，你正要做些事情结束自己生命，但还没真正行动，就自己改变主意、停了下来？',
+        '你当时准备做什么？'
+      ],
+      countKey: 'abortedN', countLabel: '自我终止尝试总次数'
+    },
+    prep: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '预备行为',
+      def: '为马上实施自杀尝试所做的准备行动。不止停留在口头表述或想法层面，例如筹备自杀工具（购买药片、购置枪支）、为自杀死亡做准备（处理个人财物、书写遗书）。',
+      prompts: [
+        '你有没有为结束自己生命做过准备？',
+        '比如把东西送人、写告别遗书、准备自杀要用的物品？'
+      ],
+      countKey: 'prepN', countLabel: '预备行为总次数'
+    },
+    death: {
+      tag: '自杀行为', tagClass: 'behavior',
+      title: '自杀死亡',
+      def: '自上次评估后发生自杀死亡事件。',
+      note: '此项如为“是”，通常由知情人、家属或病历记录提供，而非本人作答。',
+      prompts: ['自上次评估后，是否发生过自杀死亡事件？']
+    }
+  };
+
+  var FREQ_OPTIONS = [
+    { v: '1', t: '仅 1 次', d: '评估期内只出现过一次' },
+    { v: '2', t: '少数几次', d: '评估期内出现过两三次' },
+    { v: '3', t: '经常', d: '反复出现，占相当一部分时间' },
+    { v: '4', t: '一直反复出现', d: '几乎持续存在' },
+    { v: '0', t: '不清楚 / 不适用', d: '无法判定或本部分不适用' }
+  ];
+
+  var LETHALITY = [
+    { v: '0', t: '无躯体损伤或极轻微损伤', d: '如表皮划痕' },
+    { v: '1', t: '轻度躯体损伤', d: '如言语嗜睡；一度烧伤；少量出血；扭伤' },
+    { v: '2', t: '中度躯体损伤，需要医疗处置', d: '如意识清醒但嗜睡、存在应答；二度烧伤；大血管出血' },
+    { v: '3', t: '中重度躯体损伤，需住院，大概率进入重症监护', d: '如昏迷但反射存在；小于体表面积 20% 的三度烧伤；大量出血但可救治；严重骨折' },
+    { v: '4', t: '重度躯体损伤，需住院重症监护', d: '如昏迷且反射消失；体表面积 20% 以上三度烧伤；大出血伴生命体征不稳；重要脏器严重受损' },
+    { v: '5', t: '死亡', d: '该次尝试导致死亡' }
+  ];
+
+  var POTENTIAL = [
+    { v: '0', t: '该行为基本不会造成伤害' },
+    { v: '1', t: '行为可造成伤害，但一般不会致死' },
+    { v: '2', t: '即便获得医疗救治，该行为仍很可能造成死亡' }
+  ];
+
+  /* =====================================================================
+     流程控制
+     ===================================================================== */
+  function severityLevel() {
+    for (var i = 5; i >= 1; i--) {
+      if (isYes(state['q' + i])) return i;
+    }
+    return 0;
+  }
+
+  function nextId(id) {
+    switch (id) {
+      case 'intro': return 'q1';
+      case 'q1': return 'q2';
+      case 'q2':
+        if (!isYes(state.q1) && !isYes(state.q2)) return 'behavIntro';
+        return isYes(state.q2) ? 'q3' : 'sev';
+      case 'q3': return 'q4';
+      case 'q4': return 'q5';
+      case 'q5': return 'sev';
+      case 'sev': return 'freq';
+      case 'freq': return 'behavIntro';
+      case 'behavIntro': return 'attempt';
+      case 'attempt': return 'nssi';
+      case 'nssi': return 'undetermined';
+      case 'undetermined': return 'interrupted';
+      case 'interrupted': return 'aborted';
+      case 'aborted': return 'prep';
+      case 'prep': return 'death';
+      case 'death': return (anyIncident() || isYes(state.death)) ? 'lethality' : 'report';
+      case 'lethality': return 'report';
+      default: return null;
+    }
+  }
+
+  function planFrom(id) {
+    var plan = [id], cur = id, guard = 0;
+    while (cur && cur !== 'report' && guard++ < 40) {
+      cur = nextId(cur);
+      if (cur) plan.push(cur);
+    }
+    return plan;
+  }
+
+  function canNext(id) {
+    if (id === 'intro' || id === 'behavIntro' || id === 'sev' || id === 'report') return true;
+    if (/^q[1-5]$/.test(id)) return state[id] !== null;
+    if (['attempt', 'nssi', 'undetermined', 'interrupted', 'aborted', 'prep', 'death'].indexOf(id) >= 0) {
+      return state[id] !== null;
+    }
+    if (id === 'freq') return state.freq !== null;
+    if (id === 'lethality') {
+      if (isYes(state.death)) return true;
+      if (state.actual === null) return false;
+      if (state.actual === '0' && state.potential === null) return false;
+      return true;
+    }
+    return true;
+  }
+
+  /* =====================================================================
+     渲染部件
+     ===================================================================== */
+  function choicesHtml(set, labels) {
+    var out = '<div class="choices">';
+    labels.forEach(function (o) {
+      var sel = state[set] === o.v ? ' sel' : '';
+      out += '<button type="button" class="opt' + sel + '" data-set="' + set + '" data-val="' + o.v + '">' + o.t + '</button>';
+    });
+    return out + '</div>';
+  }
+
+  function yesNo(set) {
+    return choicesHtml(set, [{ v: 'yes', t: '是' }, { v: 'no', t: '否' }]);
+  }
+
+  function scaleHtml(set, list) {
+    var out = '<div class="scale">';
+    list.forEach(function (o) {
+      var sel = state[set] === o.v ? ' sel' : '';
+      out += '<button type="button" class="opt' + sel + '" data-set="' + set + '" data-val="' + o.v + '">' +
+        '<span class="k">' + esc(o.v) + '</span>' +
+        '<span class="body"><span class="opt-title">' + esc(o.t) + '</span>' +
+        (o.d ? '<span class="opt-desc">' + esc(o.d) + '</span>' : '') +
+        '</span></button>';
+    });
+    return out + '</div>';
+  }
+
+  function descField(key, label) {
+    return '<div class="field yes-only">' +
+      '<label for="' + key + '">' + esc(label) + '</label>' +
+      '<textarea id="' + key + '" data-model="' + key + '" placeholder="记录具体内容、时间、频率等（可留空）">' + esc(state[key]) + '</textarea>' +
+      '</div>';
+  }
+
+  function countField(key, label) {
+    return '<div class="field yes-only">' +
+      '<label for="' + key + '">' + esc(label) + '</label>' +
+      '<input id="' + key + '" type="number" min="0" step="1" inputmode="numeric" data-model="' + key + '" value="' + esc(state[key]) + '" placeholder="0">' +
+      '</div>';
+  }
+
+  function navHtml(opts) {
+    opts = opts || {};
+    var back = history.length
+      ? '<button type="button" class="ghost" data-nav="back">上一题</button>'
+      : '';
+    var next = opts.hideNext ? '' :
+      '<button type="button" class="primary" data-nav="next"' + (opts.disabled ? ' disabled' : '') + '>' +
+      (opts.nextLabel || '继续') + '</button>';
+    return '<div class="nav">' + back + '<div class="spacer"></div>' + next + '</div>';
+  }
+
+  /* =====================================================================
+     各页面
+     ===================================================================== */
+  function pageIntro() {
+    return '<section class="card fade-in">' +
+      '<span class="tag">自评量表 · 阅读版</span>' +
+      '<h1>哥伦比亚自杀严重程度评定量表（C‑SSRS）</h1>' +
+      '<p class="sub">儿童青少年版——自上次接触以来 ｜ 社区与医疗场景</p>' +
+      '<p class="sub" style="margin-bottom:16px">版本 6/23/10</p>' +
+      '<div class="box">' +
+        '<div class="kv"><b>编制者</b><span>Posner, K.；Brent, D.；Lucas, C.；Gould, M.；Stanley, B.；Brown, G.；Fisher, P.；Zelazny, J.；Burke, A.；Oquendo, M.；Mann, J.</span></div>' +
+        '<div class="kv" style="margin-top:8px"><b>评估时段</b><span>自上次随访以来</span></div>' +
+      '</div>' +
+      '<div class="box danger" style="margin-top:14px">' +
+        '<strong>免责声明</strong><br>' +
+        '本量表仅限接受过量表施测培训的人员使用。量表中的提问仅为参考引导问句；最终是否存在自杀意念或自杀行为，由施测人员结合临床判断确定。<br><br>' +
+        '本网页为量表条目的阅读/自评演示，<strong>不构成诊断、不替代临床评估</strong>。如你或他人正处于危险之中，请立即联系急救（中国大陆 120）或当地精神卫生机构。' +
+      '</div>' +
+      '<div class="box" style="margin-top:12px">' +
+        '<strong>作答方式</strong><br>' +
+        '· 每次只显示一道题，作答后点“继续”进入下一题；<br>' +
+        '· 先问第 1、2 题：若两题均答“否”，直接进入“自杀行为”部分；若第 2 题答“是”，继续第 3、4、5 题；<br>' +
+        '· 第 1 题和/或第 2 题为“是”时，需完成“意念强度”部分；<br>' +
+        '· 自杀行为的各类事件全部需要询问，属于独立事件的可全部勾选。' +
+      '</div>' +
+      navHtml({ nextLabel: '开始作答' }) +
+      '</section>';
+  }
+
+  function pageQuestion(id) {
+    var m = META[id];
+    var html = '<section class="card fade-in">';
+    html += '<span class="tag ' + (m.tagClass || '') + '">' + esc(m.tag) + '</span>';
+    html += '<h2>' + (m.num ? esc(m.num) + '. ' : '') + esc(m.title) + '</h2>';
+    if (m.def) html += '<p class="def">' + esc(m.def) + '</p>';
+    if (m.eg) html += '<p class="eg">' + esc(m.eg) + '</p>';
+
+    html += '<div class="prompts">';
+    m.prompts.forEach(function (p) { html += '<p class="prompt">“' + esc(p) + '”</p>'; });
+    html += '</div>';
+
+    html += yesNo(id);
+
+    if (isYes(state[id]) && m.descKey) {
+      html += descField(m.descKey, m.descLabel);
+    }
+    if (isYes(state[id]) && m.countKey) {
+      html += countField(m.countKey, m.countLabel);
+    }
+    if (id === 'attempt' && isYes(state.attempt)) {
+      html += '<div class="box" style="margin-top:16px">' +
+        '<label style="display:block;font-size:13.5px;color:var(--ink-3);font-weight:600;margin-bottom:8px">' +
+        '补充提问：还是说你这么做完全出于其他目的，一点都不是为了结束生命？（即：无自杀意图的自伤行为）</label>' +
+        choicesHtml('altPurpose', [{ v: 'yes', t: '是' }, { v: 'no', t: '否' }]) +
+        (isYes(state.altPurpose) ? descField('altPurposeD', '请描述') : '') +
+        '</div>';
+    }
+    if (m.note) html += '<p class="note">' + esc(m.note) + '</p>';
+
+    html += navHtml({ disabled: !canNext(id) });
+    html += '</section>';
+    return html;
+  }
+
+  function pageBehavIntro() {
+    return '<section class="card fade-in">' +
+      '<span class="tag behavior">自杀行为</span>' +
+      '<h2>自杀行为部分</h2>' +
+      '<p class="def">评估时段：自上次随访以来。以下各类事件只要属于独立事件，请全部勾选；<strong>全部类型均需询问</strong>，不要因为前一题已答“是”而跳过后续类型。</p>' +
+      '<div class="box">' +
+        '<div class="kv"><b>将询问</b><span>实际自杀尝试、被中断的自杀尝试、主动终止的自杀尝试、预备行为、自杀死亡</span></div>' +
+        '<div class="kv" style="margin-top:8px"><b>随后</b><span>致死性最高的一次尝试：发生日期、实际致死性编码、潜在致死性编码</span></div>' +
+      '</div>' +
+      navHtml({ nextLabel: '进入自杀行为部分' }) +
+      '</section>';
+  }
+
+  var SEV_NAMES = [
+    '未报告自杀意念',
+    '1 级 · 死亡愿望',
+    '2 级 · 非特异性主动自杀想法',
+    '3 级 · 有自杀方式的主动意念（无实施意图）',
+    '4 级 · 存在部分实施意图的主动意念',
+    '5 级 · 有具体计划且存在实施意图的主动意念'
+  ];
+
+  function autoSevNote() {
+    var parts = [];
+    for (var i = 1; i <= 5; i++) {
+      if (isYes(state['q' + i]) && state['q' + i + 'd']) {
+        parts.push(i + ' 级：' + state['q' + i + 'd']);
+      }
+    }
+    return parts.join('；');
+  }
+
+  function pageSev() {
+    var lvl = severityLevel();
+    if (!state.sevNote) state.sevNote = autoSevNote();
+
+    var meter = '<div class="sev-meter">';
+    for (var i = 1; i <= 5; i++) {
+      var on = i <= lvl ? ' on' : '';
+      if (lvl === 5 && i === 5) on = ' on5';
+      meter += '<i class="' + on.trim() + '">' + i + '</i>';
+    }
+    meter += '</div>';
+
+    return '<section class="card fade-in">' +
+      '<span class="tag">意念强度</span>' +
+      '<h2>最严重自杀意念</h2>' +
+      '<p class="def">依据第 1–5 项中最严重等级进行评分：1 为程度最轻，5 为程度最重。等级由已作答题目自动判定，可在下方补充意念内容描述。</p>' +
+      meter +
+      '<div class="row"><span class="k">自动判定的最严重等级</span><span class="v">' + esc(SEV_NAMES[lvl]) + '</span></div>' +
+      '<p class="bar-note">发生频率将在下一题单独评定。</p>' +
+      '<div class="field">' +
+        '<label for="sevNote">意念内容描述</label>' +
+        '<textarea id="sevNote" data-model="sevNote" placeholder="记录最严重意念的具体内容">' + esc(state.sevNote) + '</textarea>' +
+      '</div>' +
+      navHtml({ disabled: !canNext('sev') }) +
+      '</section>';
+  }
+
+  function pageFreq() {
+    return '<section class="card fade-in">' +
+      '<span class="tag">意念强度</span>' +
+      '<h2>发生频率</h2>' +
+      '<div class="prompts"><p class="prompt">“这类想法出现过多少次？”</p></div>' +
+      scaleHtml('freq', FREQ_OPTIONS) +
+      '<p class="note">评分对应：(1) 仅 1 次 · (2) 少数几次 · (3) 经常 · (4) 一直反复出现 · (0) 不清楚/不适用。</p>' +
+      navHtml({ disabled: !canNext('freq') }) +
+      '</section>';
+  }
+
+  function pageLethality() {
+    var deathYes = isYes(state.death);
+    if (deathYes && state.actual !== '5') state.actual = '5';
+
+    var html = '<section class="card fade-in">';
+    html += '<span class="tag behavior">致死性</span>';
+    html += '<h2>致死性最高的一次尝试</h2>';
+    html += '<div class="field" style="margin-top:0">' +
+      '<label for="lethalDate">致死性最高的一次尝试发生日期</label>' +
+      '<input id="lethalDate" type="date" data-model="lethalDate" value="' + esc(state.lethalDate) + '">' +
+      '<p class="hint">不确定时可留空，并在报告中注明“日期不详”。</p>' +
+      '</div>';
+    html += '<div class="section-title">实际致死性 / 躯体损害程度</div>';
+    html += '<p class="def" style="margin-bottom:10px">按该次尝试造成的实际躯体损害填写编码。</p>';
+    html += scaleHtml('actual', LETHALITY);
+    html += '<p class="note">死亡编码仅适用于已发生自杀死亡事件。</p>';
+
+    if (state.actual === '0' && !deathYes) {
+      html += '<div class="section-title">潜在致死性</div>';
+      html += '<p class="def" style="margin-bottom:10px">仅当实际躯体损害编码为 0 时填写：未造成实际损伤的前提下，该行为本身可能造成的死亡风险。</p>';
+      html += scaleHtml('potential', POTENTIAL);
+      html += '<p class="note">示例：枪口放入口中扣动扳机但枪支故障未受伤；躺到铁轨上，火车驶来前被拉走。</p>';
+    }
+    html += navHtml({ disabled: !canNext('lethality'), nextLabel: '查看结果报告' });
+    html += '</section>';
+    return html;
+  }
+
+  /* =====================================================================
+     结果报告
+     ===================================================================== */
+  function riskOf() {
+    var lvl = severityLevel();
+    var beh = anyIncident();
+    if (isYes(state.death)) {
+      return { key: 'critical', title: '报告中出现自杀死亡事件', text: '此项通常由知情人或记录提供。请立即按照机构的自杀后干预流程处理，并为相关人员提供支持。' };
+    }
+    if (beh) {
+      return { key: 'high', title: '高 · 报告了自杀相关行为', text: '报告中包含自杀尝试、被中断/主动终止的尝试或预备行为。请尽快由精神科/心理专业人员完成面谈评估，并落实安全计划与随访。' };
+    }
+    if (lvl >= 4) {
+      return { key: 'high', title: '高 · 存在实施意图的主动自杀意念', text: '报告中包含实施意图或具体计划。建议立即进行临床评估，明确看护与环境安全措施（限制手段可及性），并安排近期随访。' };
+    }
+    if (lvl === 3) {
+      return { key: 'moderate', title: '中 · 有自杀方式的主动意念', text: '报告了自杀方式层面的意念，但未报告实施意图。建议尽快由专业人员评估，关注方式可及性与近期应激因素。' };
+    }
+    if (lvl >= 1) {
+      return { key: 'low', title: '低 · 报告了较低等级的自杀意念', text: '报告了死亡愿望或非特异性自杀想法，未报告实施意图或自杀相关行为。建议持续关注，并在下一次接触时复评。' };
+    }
+    if (isYes(state.nssi) || isYes(state.undetermined)) {
+      return { key: 'low', title: '低 · 未报告自杀意念，存在自伤行为', text: '未报告自杀意念，但报告了非自杀性自伤或意图不明的自伤行为。建议针对自伤行为单独评估与干预。' };
+    }
+    return { key: 'none', title: '本次评估未报告自杀意念或自杀相关行为', text: '本次作答未提示自杀意念或自杀相关行为。如后续出现相关想法，请随时重新评估并寻求帮助。' };
+  }
+
+  function yn(v) {
+    if (v === null || v === undefined || v === '') return '<span class="v no">未报告</span>';
+    return isYes(v) ? '<span class="v yes">是</span>' : '<span class="v no">否</span>';
+  }
+
+  function cnt(v) {
+    return (v === '' || v === null || v === undefined) ? '—' : esc(v) + ' 次';
+  }
+
+  function pageReport() {
+    var lvl = severityLevel();
+    var r = riskOf();
+    var freqOpt = FREQ_OPTIONS.filter(function (o) { return o.v === state.freq; })[0];
+    var actualOpt = LETHALITY.filter(function (o) { return o.v === state.actual; })[0];
+    var potentialOpt = POTENTIAL.filter(function (o) { return o.v === state.potential; })[0];
+
+    var html = '<section class="card fade-in">';
+    html += '<span class="tag">结果报告</span>';
+    html += '<h2 style="margin-bottom:16px">C‑SSRS 自评结果</h2>';
+
+    html += '<div class="risk ' + r.key + '">' +
+      '<div class="risk-label">风险提示</div>' +
+      '<div class="risk-title">' + esc(r.title) + '</div>' +
+      '<p class="risk-text">' + esc(r.text) + '</p>' +
+      '</div>';
+
+    html += '<div class="section-title">自杀意念</div>';
+    html += '<div class="row"><span class="k">最严重意念等级</span><span class="v">' + esc(SEV_NAMES[lvl]) + '</span></div>';
+    html += '<div class="row"><span class="k">意念发生频率</span><span class="v">' +
+      (freqOpt ? esc('(' + freqOpt.v + ') ' + freqOpt.t) : '—') + '</span></div>';
+    if (state.sevNote) {
+      html += '<div class="row"><span class="k">意念内容描述</span><span class="v" style="font-weight:500;max-width:62%">' + esc(state.sevNote) + '</span></div>';
+    }
+
+    html += '<div class="section-title">逐项作答</div>';
+    for (var i = 1; i <= 5; i++) {
+      var label = i + '. ' + META['q' + i].title;
+      var d = state['q' + i + 'd'];
+      html += '<div class="row"><span class="k">' + esc(label) + '</span>' + yn(state['q' + i]) + '</div>';
+      if (isYes(state['q' + i]) && d) {
+        html += '<div class="row" style="padding-top:0"><span class="k" style="font-size:12.5px">描述</span><span class="v" style="font-weight:500;max-width:66%">' + esc(d) + '</span></div>';
+      }
+    }
+
+    html += '<div class="section-title">自杀行为</div>';
+    html += '<div class="row"><span class="k">实际自杀尝试</span>' + yn(state.attempt) + '</div>';
+    if (isYes(state.attempt)) {
+      html += '<div class="row" style="padding-top:0"><span class="k" style="font-size:12.5px">尝试总次数 / 是否纯属其他目的</span><span class="v" style="font-weight:500">' + cnt(state.attemptN) + ' · ' + (isYes(state.altPurpose) ? '是（无自杀意图的自伤）' : state.altPurpose === 'no' ? '否' : '—') + '</span></div>';
+    }
+    html += '<div class="row"><span class="k">非自杀性自伤行为</span>' + yn(state.nssi) + '</div>';
+    html += '<div class="row"><span class="k">意图不明的自伤行为</span>' + yn(state.undetermined) + '</div>';
+    html += '<div class="row"><span class="k">被中断的自杀尝试</span>' + yn(state.interrupted) + '</div>';
+    if (isYes(state.interrupted)) html += '<div class="row" style="padding-top:0"><span class="k" style="font-size:12.5px">总次数</span><span class="v" style="font-weight:500">' + cnt(state.interruptedN) + '</span></div>';
+    html += '<div class="row"><span class="k">主动终止的自杀尝试（自我中断）</span>' + yn(state.aborted) + '</div>';
+    if (isYes(state.aborted)) html += '<div class="row" style="padding-top:0"><span class="k" style="font-size:12.5px">总次数</span><span class="v" style="font-weight:500">' + cnt(state.abortedN) + '</span></div>';
+    html += '<div class="row"><span class="k">预备行为</span>' + yn(state.prep) + '</div>';
+    if (isYes(state.prep)) html += '<div class="row" style="padding-top:0"><span class="k" style="font-size:12.5px">总次数</span><span class="v" style="font-weight:500">' + cnt(state.prepN) + '</span></div>';
+    html += '<div class="row"><span class="k">自杀死亡</span>' + yn(state.death) + '</div>';
+
+    if (anyIncident() || isYes(state.death)) {
+      html += '<div class="section-title">致死性</div>';
+      html += '<div class="row"><span class="k">致死性最高一次尝试日期</span><span class="v">' + (state.lethalDate ? esc(state.lethalDate) : '未填写') + '</span></div>';
+      html += '<div class="row"><span class="k">实际致死性编码</span><span class="v" style="font-weight:500;max-width:66%">' +
+        (actualOpt ? esc(actualOpt.v + ' · ' + actualOpt.t) : '—') + '</span></div>';
+      if (state.actual === '0' && !isYes(state.death)) {
+        html += '<div class="row"><span class="k">潜在致死性编码</span><span class="v" style="font-weight:500;max-width:66%">' +
+          (potentialOpt ? esc(potentialOpt.v + ' · ' + potentialOpt.t) : '—') + '</span></div>';
+      }
+    }
+
+    html += '<div class="box" style="margin-top:20px">' +
+      '<strong>结果解读说明</strong><br>' +
+      '· 本报告由作答内容按量表条目自动汇总，仅用于阅读与自评参考，<strong>不构成诊断</strong>，也不能替代受过培训的施测人员的临床判断。<br>' +
+      '· 量表评估时段为“自上次随访以来”，结果有时效性，症状变化时需重新评估。<br>' +
+      '· 风险提示等级并非量表官方评分，仅为本页根据条目作答给出的提示性归纳。' +
+      '</div>';
+
+    html += '<div class="box warn" style="margin-top:12px">' +
+      '<strong>如果你现在需要帮助</strong><br>' +
+      '· 中国大陆急救电话：120；报警：110<br>' +
+      '· 全国心理援助热线：12356（各地心理健康服务热线）<br>' +
+      '· 北京心理危机研究与干预中心：010‑8295‑1332<br>' +
+      '· 希望 24 热线：400‑161‑9995<br>' +
+      '若你或身边的人正处于紧急危险中，请立即联系急救或前往最近的急诊。' +
+      '</div>';
+
+    html += '<div class="actions">' +
+      '<button type="button" class="primary" data-nav="restart">重新开始</button>' +
+      '<button type="button" class="ghost" data-nav="print">打印 / 导出 PDF</button>' +
+      '<button type="button" class="ghost" data-nav="back">返回上一题</button>' +
+      '</div>';
+    html += '</section>';
+    return html;
+  }
+
+  /* =====================================================================
+     渲染主循环
+     ===================================================================== */
+  function renderOne(id) {
+    switch (id) {
+      case 'intro': return pageIntro();
+      case 'behavIntro': return pageBehavIntro();
+      case 'sev': return pageSev();
+      case 'freq': return pageFreq();
+      case 'lethality': return pageLethality();
+      case 'report': return pageReport();
+      default: return pageQuestion(id);
+    }
+  }
+
+  function updateProgress() {
+    var plan = planFrom(current);
+    var done = history.length;
+    var total = done + plan.length;
+    var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    if (current === 'report') pct = 100;
+    fill.style.width = pct + '%';
+
+    if (current === 'intro') {
+      stepLabel.textContent = '准备开始';
+    } else if (current === 'report') {
+      stepLabel.textContent = '结果报告';
+    } else {
+      stepLabel.textContent = '第 ' + (done + 1) + ' 步 / 共约 ' + total + ' 步';
+    }
+  }
+
+  function render(animate) {
+    stage.innerHTML = renderOne(current);
+    updateProgress();
+    if (animate) {
+      var card = stage.querySelector('.card');
+      if (card && card.animate) {
+        card.animate(
+          [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 340, easing: 'cubic-bezier(.22,.9,.28,1)' }
+        );
+      }
+    }
+    try { window.scrollTo({ top: 0, behavior: animate ? 'smooth' : 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+    var nextBtn = stage.querySelector('[data-nav="next"]');
+    if (nextBtn && !nextBtn.disabled && animate) nextBtn.focus({ preventScroll: true });
+  }
+
+  function goTo(id, animate) {
+    current = id;
+    render(animate !== false);
+  }
+
+  /* =====================================================================
+     事件
+     ===================================================================== */
+  stage.addEventListener('click', function (e) {
+    var opt = e.target.closest('[data-set]');
+    if (opt) {
+      var key = opt.getAttribute('data-set');
+      var val = opt.getAttribute('data-val');
+      if (key === 'actual' && isYes(state.death) && val !== '5') return;
+      state[key] = val;
+      if (key === 'actual' && val !== '0') state.potential = null;
+      render(false);
+      return;
+    }
+
+    var nav = e.target.closest('[data-nav]');
+    if (!nav) return;
+    var action = nav.getAttribute('data-nav');
+
+    if (action === 'back') {
+      if (!history.length) return;
+      var prev = history[history.length - 1];
+      history.pop();
+      goTo(prev, true);
+      return;
+    }
+    if (action === 'restart') {
+      resetState();
+      history = [];
+      goTo('intro', true);
+      return;
+    }
+    if (action === 'print') {
+      window.print();
+      return;
+    }
+    if (action === 'next') {
+      if (!canNext(current)) return;
+      var next = nextId(current);
+      if (!next) return;
+      history.push(current);
+      goTo(next, true);
+    }
+  });
+
+  stage.addEventListener('input', function (e) {
+    var t = e.target.closest('[data-model]');
+    if (!t) return;
+    state[t.getAttribute('data-model')] = t.value;
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') {
+      var nb = stage.querySelector('[data-nav="next"]');
+      if (nb) nb.disabled = !canNext(current);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    var nextBtn = stage.querySelector('[data-nav="next"]');
+    if (e.key === 'Enter' && nextBtn && !nextBtn.disabled) {
+      e.preventDefault();
+      nextBtn.click();
+    }
+    if (current === 'report') return;
+    if (e.key === '1' || e.key.toLowerCase() === 'y') {
+      var y = stage.querySelector('[data-set][data-val="yes"]');
+      if (y) { e.preventDefault(); y.click(); }
+    }
+    if (e.key === '2' || e.key.toLowerCase() === 'n') {
+      var n = stage.querySelector('[data-set][data-val="no"]');
+      if (n) { e.preventDefault(); n.click(); }
+    }
+  });
+
+  render(false);
+})();
+</script>
+</body>
+</html>
